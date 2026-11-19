@@ -5,6 +5,7 @@ Conventions: docstrings and typing
 import os
 import time
 from pathlib import Path
+import subprocess
 
 def find_filepath(name: str, root=None) -> Path | None:
     """
@@ -36,7 +37,7 @@ def get_file_timestamp(file: Path) -> float:
     Retrieves last-modified timestamp of a file
 
     Parameters:
-        file (PAth): the file's Path object
+        file (Path): the file's Path object
 
     Returns:
         float: timestamp (last modified) formatted in seconds since the Unix Epoch
@@ -80,8 +81,6 @@ class Target:
         """returns set of the target's that depend on this one."""
         return self.__prereqs
 
-    def get_
-
     def dependsOn(self, dependencies: set[str]):
         """
         Adds dependencies to self's __prereqs
@@ -96,8 +95,20 @@ class Target:
             
             self.__prereqs.add(Target.targets[x])
             Target.targets[x].__dependents.add(self)
-        
 
+    def run_recipe(self):
+        result = pass_to_terminal(self.recipe)
+        if (result.returncode == 0):
+            print("successful trial")
+        else:
+            print("error in recipe at target", self.name)
+
+
+def pass_to_terminal(str recipe):
+    result = subprocess.run([recipe], shell=True)
+    return result
+
+    
 def create_target(file_name: str, dependencies: set[str]) -> Target:
     """
     Creates a target instance and initializes its prerequisistes 
@@ -174,6 +185,12 @@ def main():
     
     build("main.o")
     
+"""
+In cmd line, we will call on system building program by listing the name of the program then the target (e.g. cook main). 
+"""
+"""
+We will need to move filesystem and console operations to separate "View/Control" file for better encapsulation and data abstract.
+"""
 
 if (__name__ == "__main__"):
     main()
