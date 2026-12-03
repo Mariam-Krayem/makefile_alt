@@ -2,6 +2,7 @@ import os
 import time
 from pathlib import Path
 import subprocess
+import shlex
 
 def find_filepath(name: str, root=None) -> Path | None:
     """
@@ -42,5 +43,13 @@ def get_file_timestamp(file: Path) -> float:
 
 
 def pass_to_terminal(recipe: str):
-    result = subprocess.run([recipe], shell=True)
-    return result
+    print(recipe)
+    
+    if not recipe or not recipe.strip():
+        print("error with command")
+        return -1
+    
+    args = shlex.split(recipe)
+    print(args)
+    return subprocess.run(args, shell=False).returncode
+
