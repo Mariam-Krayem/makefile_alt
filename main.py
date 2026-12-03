@@ -1,48 +1,4 @@
-"""
-Conventions: docstrings and typing
-"""
-
-import os
-import time
-from pathlib import Path
-import subprocess
-
-def find_filepath(name: str, root=None) -> Path | None:
-    """
-    Traverses the files in the project directory and subdirectories. 
-    Returns the filepath of the file whose name matches the argument. 
-    If corresponding file does not exist, or if the extension is .py then 
-    return null. 
-
-    Parameters:
-        name (str): name of file (case sensitive)
-        root (str): project directory
-    """
-    if root is None:
-        root = Path.cwd()
-    else:
-        root = Path(root)
-
-    for file in root.rglob("*"):
-        if file.is_file() and file.name == name:
-            if file.suffix == ".py":
-                continue
-            return file
-
-    return None
-   
-
-def get_file_timestamp(file: Path) -> float: 
-    """
-    Retrieves last-modified timestamp of a file
-
-    Parameters:
-        file (Path): the file's Path object
-
-    Returns:
-        float: timestamp (last modified) formatted in seconds since the Unix Epoch
-    """
-    return file.stat().st_mtime # Use strftime() method to convert to date and time instead of seconds since the Unix epoch
+import fileHelpers as hp
 
 class Target:
     """
@@ -64,9 +20,8 @@ class Target:
     """
     targets: dict[str, "Target"] = {}
 
-    def __init__(self, name, recipe):
-        """Initializes instance of target class."""
-        self.name: str = name # Temporary
+    def __init__(self, name, recipe=""):
+        self.name: str = name
         self.__dependents: set["Target"] = set()
         self.__prereqs: set["Target"] = set()
         self.__recipe: str = recipe
@@ -97,19 +52,17 @@ class Target:
             Target.targets[x].__dependents.add(self)
 
     def run_recipe(self):
-        result = pass_to_terminal(self.recipe)
+        """Delegates command execution in terminal to pass_to_terminal"""
+        result = hp.pass_to_terminal(self.recipe)
         if (result.returncode == 0):
             print("successful trial")
         else:
             print("error in recipe at target", self.name)
 
-
-def pass_to_terminal(str recipe):
-    result = subprocess.run([recipe], shell=True)
-    return result
-
+    def set_recipe(self, r: str):
+        recipe = r
     
-def create_target(file_name: str, dependencies: set[str]) -> Target:
+def create_target(file_name: str, dependencies: set[str], recipe: str) -> Target:
     """
     Creates a target instance and initializes its prerequisistes 
     and dependents. If target instance corresponding to the same
@@ -126,6 +79,7 @@ def create_target(file_name: str, dependencies: set[str]) -> Target:
         print(f"File target \"{file_name}\" already exists.")
 
     Target.targets[file_name].dependsOn(dependencies)
+    Target.targets[file_name].set_recipe(recipe)
 
     return Target.targets[file_name]   
 
@@ -151,17 +105,17 @@ def build(file_name: str, visiting=None, built=None):
 
     visiting.add(target.name)
     
-    target_Path = find_filepath(target.name)
+    target_Path = hp.find_filepath(target.name)
     if target_Path is None:
         up_to_date = False
 
     for x in target.get_prereqs():
         build(x.name, visiting, built)
         
-        x_Path = find_filepath(x.name)
+        x_Path = hp.find_filepath(x.name)
 
         if up_to_date and x_Path:
-            if get_file_timestamp(target_Path) < get_file_timestamp(x_Path):
+            if hp.get_file_timestamp(target_Path) < hp.get_file_timestamp(x_Path):
                 up_to_date = False 
         
         "If any of x have timestamp that is newer than current, current is flagged as not up_to_date"
@@ -180,17 +134,11 @@ def main():
     """
     Create demo presentation of a buildsystem with multiple targets.
     """
-    t1 = create_target("main.o", {"main.c", "defs.h"})
-    t2 = create_target("main.c", {"app.h"})
+    t1 = create_target("main.o", {"main.c", "defs.h"}, "")
+    t2 = create_target("main.c", {"app.h"}, "")
     
     build("main.o")
     
-"""
-In cmd line, we will call on system building program by listing the name of the program then the target (e.g. cook main). 
-"""
-"""
-We will need to move filesystem and console operations to separate "View/Control" file for better encapsulation and data abstract.
-"""
 
 if (__name__ == "__main__"):
     main()
